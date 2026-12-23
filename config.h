@@ -15,7 +15,7 @@
 // Release-Nummer; wird vor dem Bauen eines Releases hochgesetzt und steht im Tab Status, im Log und im Status der API.
 // Release number; raised before building a release and shown in the Status tab, in the log and in the status of the API.
 
-#define PROJECT_VERSION "1.6.20"
+#define PROJECT_VERSION "1.6.21"
 #define PROJECT_TAG "SPEAKER"
 
 // Der Text steht im Binary; checkDevices.ps1 liest ihn als Soll-Stand der .bin.
@@ -120,6 +120,11 @@
 
 #define MP3_DIR "/mp3"
 #define TTS_FILE "/tts.mp3"
+
+// So lange spielt eine Ansage nach dem Dateiende noch aus dem Ausgabepuffer (ms).
+// This long an announcement still plays from the output buffer after the end of the file (ms).
+
+#define OUTPUT_DRAIN_MS 1200
 #define LOG_FILE "/log.txt"
 #define LOG_OLD_FILE "/log.old"
 

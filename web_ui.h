@@ -1407,7 +1407,9 @@ function tabLoad(k){var p=document.querySelector('.panel-'+k);if(!p||p.getAttrib
 (function(){
   function tabUrl(k){try{history.replaceState(null,'','?tab='+k);}catch(e){}}
   document.querySelectorAll('.tabctrl').forEach(function(r){r.addEventListener('change',function(){if(r.checked){var k=r.id.replace('tab-','');tabLoad(k);tabUrl(k);tabShow(k);}});});
-  var ap=document.querySelector('.panel-'+ACT_TAB);if(ap)tabInit(ACT_TAB,ap);
+  // Erst nach dem ganzen Skript starten: pinsInit, logInit und langList stehen weiter unten.
+  // Start only after the whole script: pinsInit, logInit and langList are defined further down.
+  setTimeout(function(){var ap=document.querySelector('.panel-'+ACT_TAB);if(ap)tabInit(ACT_TAB,ap);},0);
   var cr=document.querySelector('.tabctrl:checked');if(cr){var ck=cr.id.replace('tab-','');tabLoad(ck);tabUrl(ck);}
   setInterval(pollPlay,3000);})();
 window.logInit=function(){

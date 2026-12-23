@@ -3859,13 +3859,15 @@ volatile bool holdAnnounce = false;
 
 bool audio_hold_after_eof() {
     MixTrack& m = mixT[MIX_ANN];
+    // Am Dateiende liegt noch Ton im Ausgabepuffer; die Ausgabe bleibt offen, bis er (und ein Nachhall) gespielt ist.
+    // At the end of the file sound is still in the output buffer; the output stays open until it (and a reverb tail) is played.
+
     if (nowKind == "speech" && !streamActive && !speechTail) {
         uint32_t tl = fxTailMs(annFx.mode, annFx.wet);
-        if (tl > 0) {
-            speechTailEnd = millis() + tl;
-            speechTail = true;
-            return true;
-        }
+        if (tl < OUTPUT_DRAIN_MS) tl = OUTPUT_DRAIN_MS;
+        speechTailEnd = millis() + tl;
+        speechTail = true;
+        return true;
     }
     if (speechTail) return true;
     if (nowKind == "file" && !streamActive && !silenceCarrier && m.inUse && m.active && !m.producerDone && m.path != TTS_FILE) {

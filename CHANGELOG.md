@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-23 - Version 1.6.21
+
+**Deutsch**
+
+- Geändert: Nach einer Ansage ohne Radio wird die Lautstärke erst zurückgestellt, wenn auch der Ton im Ausgabepuffer gespielt ist, damit das Ende nicht leiser wird.
+- Behoben: Beim direkten Aufruf einer Seite (z. B. `/?tab=pins`) blieb die Tabelle der Eingänge leer, weil ihr Skript noch nicht geladen war; das betraf auch Log und Sprachauswahl.
+
+**English**
+
+- Changed: after an announcement without radio the volume is restored only once the sound in the output buffer has been played too, so the end does not get quieter.
+- Fixed: opening a page directly (e.g. `/?tab=pins`) left the table of the inputs empty because its script was not loaded yet; this affected the log and the language list as well.
+
 ## 2026-11-24 - Version 1.6.20
 
 **Deutsch**
