@@ -198,7 +198,7 @@ Das Projekt steht unter der **GNU General Public License v3.0** (Datei `LICENSE`
 
 | Komponente | Lizenz | Hinweis |
 |---|---|---|
-| [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 4.0.0 (schreibfaul1) | GPL-3.0 | Geändert in `lib/ESP32-audioI2S`: nur MP3-, AAC- und Vorbis-Decoder werden angelegt (WAV, FLAC, Opus ausgebaut), dazu ein Einsprung für das Mischen und eine Einstellung für den Vorpuffer (Wiedergabe beginnt erst nach einigen Sekunden im Eingangspuffer). Die Dekoderquellen für AAC und FLAC liegen unverändert im Ordner, werden aber nicht verwendet. |
+| [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 4.0.0 (schreibfaul1) | GPL-3.0 | Geändert in `lib/ESP32-audioI2S`: nur MP3-, AAC- und Vorbis-Decoder werden angelegt (WAV, FLAC, Opus ausgebaut), dazu ein Einsprung für das Mischen und eine Einstellung für den Vorpuffer (Wiedergabe beginnt erst nach einigen Sekunden im Eingangspuffer), außerdem (12/2026) zwei Korrekturen: der Audio-Task endet vor dem Abbau von I2S, und kurze MP3 unter 1 s führen nicht mehr zu einer Division durch null. Die Dekoderquellen für AAC und FLAC liegen unverändert im Ordner, werden aber nicht verwendet. |
 | Vorbis-Decoder (Xiph.Org) in der Bibliothek | BSD-Stil | Lizenztext in den Quelldateien |
 | Algorithmen in `effects.h` | eigener Code | Hall nach dem Freeverb-Verfahren (Jezar, gemeinfrei), Klangregler nach den Formeln des „Audio EQ Cookbook“ (Robert Bristow-Johnson); es wird kein fremder Quelltext übernommen. |
 | Arduino-ESP32 (Espressif) | LGPL-2.1 | wird beim Bauen eingebunden, nicht mitgeliefert |
@@ -370,7 +370,7 @@ The project is licensed under the **GNU General Public License v3.0** (file `LIC
 
 | Component | License | Note |
 |---|---|---|
-| [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 4.0.0 (schreibfaul1) | GPL-3.0 | Modified in `lib/ESP32-audioI2S`: only MP3, AAC and Vorbis decoders are created (WAV, FLAC, Opus removed), plus a hook for mixing and a setting for the prebuffer (playback starts only after some seconds are in the input buffer). The AAC and FLAC decoder sources remain unchanged in the folder but are not used. |
+| [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 4.0.0 (schreibfaul1) | GPL-3.0 | Modified in `lib/ESP32-audioI2S`: only MP3, AAC and Vorbis decoders are created (WAV, FLAC, Opus removed), plus a hook for mixing and a setting for the prebuffer (playback starts only after some seconds are in the input buffer), and (12/2026) two fixes: the audio task ends before I2S is torn down, and short MP3 files under 1 s no longer cause a division by zero. The AAC and FLAC decoder sources remain unchanged in the folder but are not used. |
 | Vorbis decoder (Xiph.Org) inside the library | BSD-style | license text in the source files |
 | Algorithms in `effects.h` | own code | Reverb after the Freeverb method (Jezar, public domain), tone control after the formulas of the "Audio EQ Cookbook" (Robert Bristow-Johnson); no third-party source code is copied. |
 | Arduino-ESP32 (Espressif) | LGPL-2.1 | pulled in at build time, not shipped |

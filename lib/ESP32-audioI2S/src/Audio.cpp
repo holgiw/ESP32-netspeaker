@@ -735,11 +735,13 @@ Audio::Audio(uint8_t i2sPort) {
 // —————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————
 Audio::~Audio() {
     stopSong();
+    // Erst den Audio-Task beenden, dann I2S abbauen: er spielt sonst noch den Rest aus dem Puffer auf den geloeschten Kanal.
+    // End the audio task before tearing down I2S: otherwise it keeps playing the rest of the buffer to the deleted channel.
+    stopAudioTask();
     setDefaults();
 
     i2s_channel_disable(m_i2s_tx_handle);
     i2s_del_channel(m_i2s_tx_handle);
-    stopAudioTask();
     dsps_fft2r_deinit_fc32();
     vSemaphoreDelete(mutex_audioTask);
     vSemaphoreDelete(mutex_audioTaskIsDecoding);
@@ -2770,10 +2772,12 @@ int Audio::read_ID3_Header(uint8_t* data, size_t len) {
                 AUDIO_LOG_DEBUG("frames {}", frames);
                 uint32_t bytes = bigEndian(data + xingPos + 12, 4);
                 AUDIO_LOG_DEBUG("bytes {}", bytes);
-                uint32_t duration = frames * spf / samplerate;
+                // Bei Dateien unter 1 s ist die Dauer in ganzen Sekunden 0, deshalb die Bitrate aus den Samples rechnen.
+                // For files under 1 s the duration in whole seconds is 0, so the bitrate is computed from the samples.
+                uint32_t duration = samplerate ? frames * spf / samplerate : 0;
                 info(*this, evt_info, "Duration (s): {}", duration);
                 m_audioFileDuration = duration;
-                uint32_t bitrate = bytes * 8 / duration;
+                uint32_t bitrate = (frames && spf) ? (uint32_t)((uint64_t)bytes * 8 * samplerate / ((uint64_t)frames * spf)) : 0;
                 info(*this, evt_info, "Bitrate (b/s): {}", bitrate);
                 m_nominal_bitrate = bitrate;
             }
@@ -8261,13 +8265,14 @@ void Audio::stopAudioTask() {
         return;
     }
     AUDIO_LOG_INFO("stop audio task.");
-    xSemaphoreTake(mutex_audioTask, 0.3 * configTICK_RATE_HZ);
     m_f_audioTaskIsRunning = false;
     if (m_audioTaskHandle != nullptr) {
+        // Warten, bis der Task seinen Durchlauf beendet und sich angehalten hat (hoechstens 1 s), erst dann loeschen.
+        // Wait until the task has finished its pass and suspended itself (1 s at most), only then delete it.
+        for (int i = 0; i < 500 && eTaskGetState(m_audioTaskHandle) != eSuspended; i++) vTaskDelay(pdMS_TO_TICKS(2));
         vTaskDelete(m_audioTaskHandle);
         m_audioTaskHandle = nullptr;
     }
-    xSemaphoreGive(mutex_audioTask);
 }
 
 void Audio::audioTaskWrapper(void* param) {
@@ -8280,7 +8285,7 @@ void Audio::audioTask() {
         vTaskDelay(1 / portTICK_PERIOD_MS); // periodically every x ms
         if (m_f_I2S_init) performAudioTask();
     }
-    vTaskDelete(nullptr); // Delete this task
+    vTaskSuspend(nullptr); // stopAudioTask() deletes the suspended task
 }
 
 void Audio::performAudioTask() {

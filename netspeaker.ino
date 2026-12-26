@@ -1768,6 +1768,11 @@ bool downloadSpeech(const String& url, String& errorOut) {
     f.close();
     http.end();
     esp_task_wdt_reset();
+
+    // Geladene und angekuendigte Groesse ins Log: zeigt, ob eine Ansage unvollstaendig ankam (-1 = ohne Angabe).
+    // Downloaded and announced size to the log: shows whether an announcement arrived incomplete (-1 = not stated).
+
+    logLine("[VOICERSS] downloaded " + String((unsigned)written) + " of " + String(total) + " bytes" + (total >= 0 && written < (size_t)total ? " - INCOMPLETE" : ""));
     if (!ok) return false;
     if (written == 0) {
         errorOut = "Empty response";
@@ -3346,7 +3351,6 @@ void speakText(const Pending& p) {
         return;
     }
     stopPlayback();
-    releaseAudio();
     lastError = "";
     voiceBusy = true;
     voiceEver = true;

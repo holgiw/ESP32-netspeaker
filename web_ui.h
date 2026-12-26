@@ -442,8 +442,8 @@ String panelAudio() {
     h += "<div class='row'>Titelregel: Titel enth&auml;lt " + infoTip("Stichworte der Titelregel:&#10;&#8226; Mehrere Stichworte mit Komma oder Semikolon trennen.&#10;&#8226; Gro&szlig;-/Kleinschreibung ist egal; es gen&uuml;gt, wenn der Titel das Stichwort enth&auml;lt.&#10;&#8226; Mit =Wert (0-100) bekommt ein Stichwort eine eigene Lautst&auml;rke, zum Beispiel: Cambodia=90, Thunder&#10;&#8226; Leer = Regel aus") + " <input name='tmatch' maxlength='120' value='" + htmlEsc(cfg.titleMatch) + "' placeholder='z. B. Cambodia, Thunder=90' style='width:280px'> Lautst&auml;rke <input type='number' name='tvol' min='0' max='" + String(VOLUME_MAX) + "' value='" + String(cfg.titleVol) + "' style='width:64px'> " + infoTip("Lautst&auml;rke (0-100) f&uuml;r Stichworte ohne eigenen Wert; sie gilt, solange der Titel l&auml;uft, danach wieder die vorherige") + " h&ouml;chstens <input type='number' name='tmax' min='0' max='3600' value='" + String(cfg.titleMaxS) + "' style='width:70px'> s " + infoTip("Ein Sender meldet das Ende eines Titels nicht. Mit einem Wert gr&ouml;&szlig;er als 0 endet die Titelregel nach so vielen Sekunden (zum Beispiel 210 f&uuml;r einen Titel von 3:30), damit Werbung nach dem Titel nicht laut bleibt; 0 = bis zum n&auml;chsten Titel") + "</div>";
     h += "</div></div>";
     h += "<div class='card wide'><h3>Start</h3>";
-    h += "<div class='row'><label style='display:flex;align-items:center;gap:8px;cursor:pointer;'><input type='checkbox' name='autostart' value='1'" + String(cfg.autoStart ? " checked" : "") + " style='width:auto;margin:0;'>Beim Start Sender 1 abspielen</label> " + infoTip("Spielt nach dem Start nach einigen Sekunden Sender 1 der Liste ab, sobald das WLAN steht und der Stream antwortet. Ausgeschaltet bleibt das Ger&auml;t nach dem Start stumm") + "</div>";
     h += "<div class='row'><label style='display:flex;align-items:center;gap:8px;cursor:pointer;'><input type='checkbox' name='btone' value='1'" + String(cfg.bootTone ? " checked" : "") + " style='width:auto;margin:0;'>Kurzer Ton beim Start</label> " + infoTip("Beim Einschalten und nach einem Neustart &uuml;ber die Weboberfl&auml;che spielt das Ger&auml;t einen kurzen Ton (&bdquo;buub&ldquo;) immer mit Lautst&auml;rke 50, unabh&auml;ngig von der allgemeinen Lautst&auml;rke. Nach einem Neustart per MQTT, nach einem Absturz und im abgesicherten Modus bleibt er aus") + "</div>";
+    h += "<div class='row'><label style='display:flex;align-items:center;gap:8px;cursor:pointer;'><input type='checkbox' name='autostart' value='1'" + String(cfg.autoStart ? " checked" : "") + " style='width:auto;margin:0;'>Beim Start Sender 1 abspielen</label> " + infoTip("Spielt nach dem Start nach einigen Sekunden Sender 1 der Liste ab, sobald das WLAN steht und der Stream antwortet. Ausgeschaltet bleibt das Ger&auml;t nach dem Start stumm") + "</div>";
     h += "<small>Aus (Standard): Das Ger&auml;t startet stumm. An: Nach dem Start spielt es nach einigen Sekunden Sender 1 der Liste im Tab Webradio, sobald der Stream antwortet (bis zu 10 Versuche im Abstand von 6 s).</small><br>";
     h += "<div class='row'><label style='display:flex;align-items:center;gap:8px;cursor:pointer;'><input type='checkbox' name='resume' value='1'" + String(cfg.resumeLast ? " checked" : "") + " style='width:auto;margin:0;'>Zuletzt gespielten Sender nach einem Neustart fortsetzen</label> " + infoTip("Merkt sich den laufenden Sender mit seiner Lautst&auml;rke und spielt ihn nach einem Neustart oder Stromausfall wieder ab; ein Stopp l&ouml;scht den Merker") + "</div>";
     h += "<small>Das Ger&auml;t merkt sich Sender und Lautst&auml;rke (erst wenn die Lautst&auml;rke 3 s unver&auml;ndert ist). Nach einem Neustart spielt es ihn wieder ab, mit derselben Lautst&auml;rke; ein Stopp l&ouml;scht den Merker, dann startet das Ger&auml;t stumm. Hat dieser Haken Vorrang vor &bdquo;Beim Start Sender 1 abspielen&ldquo;.</small>";
@@ -2175,43 +2175,43 @@ bool isPrivateClient();
 // WiFi passwords in the backup: AES-256-CTR, key from the firmware (SHA-256), format enc:<IV hex>:<data hex>.
 // The key is the same in all devices so a backup can be restored to any device; it only keeps the passwords out of plain sight.
 
-static void backupKey(uint8_t key[32]) {
+static bool backupKey(uint8_t key[32]) {
     const char* secret = "NetSpeaker settings backup v1 / WiFi passwords";
     size_t hl = 0;
-    psa_crypto_init();
-    psa_hash_compute(PSA_ALG_SHA_256, (const uint8_t*)secret, strlen(secret), key, 32, &hl);
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+    return psa_hash_compute(PSA_ALG_SHA_256, (const uint8_t*)secret, strlen(secret), key, 32, &hl) == PSA_SUCCESS && hl == 32;
 }
 
-static void backupCrypt(const uint8_t iv[16], const uint8_t* in, uint8_t* out, size_t len) {
+static bool backupCrypt(const uint8_t iv[16], const uint8_t* in, uint8_t* out, size_t len) {
     uint8_t key[32];
-    backupKey(key);
-    psa_crypto_init();
+    if (!backupKey(key)) return false;
     psa_key_attributes_t at = PSA_KEY_ATTRIBUTES_INIT;
     psa_set_key_type(&at, PSA_KEY_TYPE_AES);
     psa_set_key_bits(&at, 256);
     psa_set_key_usage_flags(&at, PSA_KEY_USAGE_ENCRYPT);
     psa_set_key_algorithm(&at, PSA_ALG_CTR);
     psa_key_id_t kid = 0;
-    if (psa_import_key(&at, key, 32, &kid) != PSA_SUCCESS) { memset(out, 0, len); return; }
+    if (psa_import_key(&at, key, 32, &kid) != PSA_SUCCESS) return false;
     psa_cipher_operation_t op = PSA_CIPHER_OPERATION_INIT;
     size_t ol = 0, fl = 0;
-    if (psa_cipher_encrypt_setup(&op, kid, PSA_ALG_CTR) == PSA_SUCCESS && psa_cipher_set_iv(&op, iv, 16) == PSA_SUCCESS &&
-        psa_cipher_update(&op, in, len, out, len, &ol) == PSA_SUCCESS) {
-        psa_cipher_finish(&op, out + ol, len - ol, &fl);
-    } else {
-        memset(out, 0, len);
-    }
+    bool ok = psa_cipher_encrypt_setup(&op, kid, PSA_ALG_CTR) == PSA_SUCCESS && psa_cipher_set_iv(&op, iv, 16) == PSA_SUCCESS &&
+              psa_cipher_update(&op, in, len, out, len, &ol) == PSA_SUCCESS &&
+              psa_cipher_finish(&op, out + ol, len - ol, &fl) == PSA_SUCCESS && ol + fl == len;
     psa_cipher_abort(&op);
     psa_destroy_key(kid);
+    return ok;
 }
 
-static String backupEncrypt(const String& plain) {
+// ok wird false, wenn die Verschluesselung fehlschlaegt; der Export bricht dann ab.
+// ok becomes false if the encryption fails; the export is then aborted.
+
+static String backupEncrypt(const String& plain, bool& ok) {
     if (plain.isEmpty()) return String();
     uint8_t iv[16];
     esp_fill_random(iv, 16);
     size_t n = plain.length();
     std::vector<uint8_t> out(n);
-    backupCrypt(iv, (const uint8_t*)plain.c_str(), out.data(), n);
+    if (!backupCrypt(iv, (const uint8_t*)plain.c_str(), out.data(), n)) { ok = false; return String(); }
     String r = "enc:";
     char h[3];
     for (int i = 0; i < 16; i++) { snprintf(h, sizeof(h), "%02x", iv[i]); r += h; }
@@ -2246,7 +2246,7 @@ static bool backupDecrypt(const String& v, String& out) {
         if (a < 0 || b < 0) return false;
         in[i] = (uint8_t)(a * 16 + b);
     }
-    backupCrypt(iv, in.data(), res.data(), n);
+    if (!backupCrypt(iv, in.data(), res.data(), n)) return false;
     res[n] = 0;
     out = String((const char*)res.data());
     return true;
@@ -2254,26 +2254,32 @@ static bool backupDecrypt(const String& v, String& out) {
 
 void handleExport() {
     bool withWifi = flagOn(webserver.arg("wifi")) && isPrivateClient();
+    bool encOk = true;
     String t = "# " PROJECT_NAME " settings export (";
     t += withWifi ? "with encrypted WiFi passwords" : "WiFi passwords omitted";
     t += ")\n";
     t += "host=" + cfg.host + "\n";
-    if (isPrivateClient() && cfg.vkey.length() > 0) t += "vkey=" + backupEncrypt(cfg.vkey) + "\n";
+    if (isPrivateClient() && cfg.vkey.length() > 0) t += "vkey=" + backupEncrypt(cfg.vkey, encOk) + "\n";
     for (int i = 0; i < 3; i++) {
         t += "ssid" + String(i + 1) + "=" + cfg.ssid[i] + "\n";
-        if (withWifi) t += "pass" + String(i + 1) + "=" + backupEncrypt(cfg.pass[i]) + "\n";
+        if (withWifi) t += "pass" + String(i + 1) + "=" + backupEncrypt(cfg.pass[i], encOk) + "\n";
     }
     for (int i = 0; i < 5; i++) t += "ntp" + String(i + 1) + "=" + cfg.ntp[i] + "\n";
     t += "tz=" + cfg.tz + "\n";
     t += "vlang=" + cfg.vlang + "\nvvoice=" + cfg.vvoice + "\nvfmt=" + cfg.vfmt + "\nvrate=" + String(cfg.vrate) + "\nttsc=" + String(cfg.ttsCache ? 1 : 0) + "\nfxmode=" + String(cfg.fxMode) + "\nfxwet=" + String(cfg.fxWet) + "\neqb=" + String(cfg.eqBass) + "\neqt=" + String(cfg.eqTreble) + "\npanm=" + String(cfg.panMode) + "\npand=" + String(cfg.panDs) + "\n";
     t += "vol=" + String(cfg.vol) + "\nbclk=" + String(cfg.bclk) + "\nlrc=" + String(cfg.lrc) + "\ndin=" + String(cfg.din) + "\n";
     t += "mq_srv=" + cfg.mqttServer + "\nmq_port=" + String(cfg.mqttPort) + "\nmq_user=" + cfg.mqttUser + "\nmq_base=" + cfg.mqttBase + "\n";
-    if (isPrivateClient() && cfg.mqttUser.length() > 0 && cfg.mqttPass.length() > 0) t += "mq_pass=" + backupEncrypt(cfg.mqttPass) + "\n";
+    if (isPrivateClient() && cfg.mqttUser.length() > 0 && cfg.mqttPass.length() > 0) t += "mq_pass=" + backupEncrypt(cfg.mqttPass, encOk) + "\n";
     for (int i = 0; i < 5; i++) t += "mq_g" + String(i + 1) + "=" + cfg.mqttGroup[i] + "\n";
     t += "mq_ha=" + String(cfg.haDisc ? 1 : 0) + "\n";
     t += "fade=" + String(cfg.fadeMs) + "\nfout=" + String(cfg.fileOutMs) + "\nswfade=" + String(cfg.switchFadeMs) + "\nautostart=" + String(cfg.autoStart ? 1 : 0) + "\nbtone=" + String(cfg.bootTone ? 1 : 0) + "\nresume=" + String(cfg.resumeLast ? 1 : 0) + "\nsdon=" + String(cfg.sdOn ? 1 : 0) + "\nsdcs=" + String(cfg.sdCs) + "\nsdsck=" + String(cfg.sdSck) + "\nsdmosi=" + String(cfg.sdMosi) + "\nsdmiso=" + String(cfg.sdMiso) + "\nvolmax=" + String(VOLUME_MAX) + "\nvramp=" + String(cfg.volRampMs) + "\nmix=" + String(cfg.mixAnn ? 1 : 0) + "\nloud=" + String(cfg.loudNorm ? 1 : 0) + "\nagc=" + String(cfg.radioAgc ? 1 : 0) + "\nagcdb=" + String(cfg.agcDb) + "\nprebuf=" + String(cfg.prebufSec) + "\nduck=" + String(cfg.duckPct) + "\ntmatch=" + cfg.titleMatch + "\ntvol=" + String(cfg.titleVol) + "\ntmax=" + String(cfg.titleMaxS) + "\n";
     t += "log=" + String(cfg.logEnabled ? 1 : 0) + "\nlogmin=" + String(cfg.logAutoMin) + "\n";
     for (int i = 0; i < RADIO_SLOTS; i++) t += "rn" + String(i + 1) + "=" + cfg.radioName[i] + "\nru" + String(i + 1) + "=" + cfg.radioUrl[i] + "\nrv" + String(i + 1) + "=" + (cfg.radioVol[i] >= 0 ? String(cfg.radioVol[i]) : String()) + "\n";
+    if (!encOk) {
+        logLine("[BACKUP] encryption failed, export aborted");
+        webserver.send(500, "text/plain; charset=utf-8", "Verschluesselung fehlgeschlagen, keine Sicherung erstellt. / Encryption failed, no backup created.");
+        return;
+    }
     webserver.sendHeader("Content-Disposition", "attachment; filename=" + cfg.host + "-settings.txt");
     webserver.sendHeader("Cache-Control", "no-store");
     t += favExportText();

@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-26 - Version 1.6.24
+
+**Deutsch**
+
+- Geändert: Die Firmware enthält in ihren Dateipfaden nicht mehr den Namen des Windows-Benutzers, der sie gebaut hat.
+- Behoben: Neustart (Absturz durch Division durch null) beim Abspielen einer MP3, die kürzer als 1 s ist und eine Längenangabe im Dateikopf hat.
+- Geändert: Der Audio-Task wird beendet, bevor die Tonausgabe abgebaut wird, und vor einer Ansage wird die Tonausgabe nicht mehr neu aufgebaut. Vorsorge gegen einen möglichen Absturz; aufgetreten ist er nicht nachweislich.
+
+**English**
+
+- Changed: the file paths inside the firmware no longer contain the name of the Windows user who built it.
+- Fixed: restart (crash by division by zero) when playing an MP3 that is shorter than 1 s and states its length in the file header.
+- Changed: the audio task is ended before the audio output is torn down, and the output is no longer rebuilt before an announcement. A precaution against a possible crash; it has not been proven to have occurred.
+
+## 2026-12-23 - Version 1.6.22
+
+**Deutsch**
+
+- Geändert: Im Tab *Audio*, Karte *Start*, steht der Haken *Kurzer Ton beim Start* jetzt vor *Beim Start Sender 1 abspielen*.
+- Geändert: Schlägt beim Sichern die Verschlüsselung der Passwörter fehl, bricht der Export mit einer Meldung ab, statt eine Datei mit leeren Passwörtern zu liefern.
+- Neu: Das Log nennt bei jeder geladenen Ansage die empfangene und die angekündigte Größe und markiert unvollständige Downloads.
+
+**English**
+
+- Changed: in the *Audio* tab, card *Start*, the tick *Kurzer Ton beim Start* now comes before *Beim Start Sender 1 abspielen*.
+- Changed: if encrypting the passwords fails during a backup, the export is aborted with a message instead of delivering a file with empty passwords.
+- New: for every downloaded announcement the log states the received and the announced size and marks incomplete downloads.
+
 ## 2026-12-23 - Version 1.6.21
 
 **Deutsch**
