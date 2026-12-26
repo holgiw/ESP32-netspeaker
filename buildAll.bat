@@ -67,6 +67,9 @@ if /i "%CHIP%"=="s3" (
     rem Groessenpruefung fuer die App-Partition (0x300000) per Property setzen
     rem Set the size check for the app partition (0x300000) via property
     set "PROP=--build-property upload.maximum_size=3145728 --build-property compiler.optimization_flags=-O2 --build-property compiler.optimization_flags.release=-O2"
+    rem Den Ordner des Windows-Benutzers in den Dateipfaden der Firmware durch ~ ersetzen
+    rem Replace the folder of the Windows user in the file paths of the firmware with ~
+    set "PROP=!PROP! --build-property compiler.c.extra_flags=-ffile-prefix-map=%USERPROFILE%=~ --build-property compiler.cpp.extra_flags=-ffile-prefix-map=%USERPROFILE%=~"
 )
 if not defined FQBN (
     echo Unbekannter Chip / unknown chip: %CHIP% ^(s3^)
