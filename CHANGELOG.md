@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27 - Version 1.6.25
+
+**Deutsch**
+
+- Neu: Ansagen per MQTT (`…/say`, JSON) verstehen `"at"` (Unixzeit in Millisekunden). Die Sprache wird sofort geladen und zu diesem Zeitpunkt abgespielt, damit mehrere Geräte gleichzeitig beginnen.
+
+**English**
+
+- New: announcements over MQTT (`…/say`, JSON) understand `"at"` (unix time in milliseconds). The speech is loaded right away and played at that time so that several devices start together.
+
 ## 2026-12-26 - Version 1.6.24
 
 **Deutsch**

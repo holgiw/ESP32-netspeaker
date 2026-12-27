@@ -35,6 +35,7 @@
 #include <psa/crypto.h>
 #include <driver/i2s_std.h>
 #include <time.h>
+#include <sys/time.h>
 
 #include "config.h"
 #include "effects.h"
@@ -170,6 +171,7 @@ struct Pending {
     bool noFx = false;   // Ansage ohne Klangeffekt / announcement without sound effect
     int pan = -1;        // Stereo-Position einer Datei: -1 allgemeine Einstellung, 0 aus, 1 lr, 2 rl, 3 pp, 4 links, 5 rechts / stereo position of a file: -1 general setting, 0 off, 1 lr, 2 rl, 3 pp, 4 left, 5 right
     int panDs = -1;      // Dauer eines Durchgangs in 0,1 s, -1 allgemeine Einstellung / duration of one pass in 0.1 s, -1 general setting
+    uint64_t atMs = 0;   // fruehester Start der Ansage (Unixzeit in ms), 0 sofort / earliest start of the announcement (unix time in ms), 0 right away
 };
 
 // Fundort einer Sprachdatei (steht hier oben, damit die automatischen Funktionsdeklarationen den Typ kennen).
@@ -555,7 +557,7 @@ void loadPinActions() {
     }
 }
 
-String commandSay(const String& textIn, const String& lang, const String& voice, int rate, int vol, bool save = false, bool useFx = true);
+String commandSay(const String& textIn, const String& lang, const String& voice, int rate, int vol, bool save = false, bool useFx = true, uint64_t atMs = 0);
 String commandPlayFile(const String& nameIn, int vol, bool shuffle, int loop);
 String commandPlayUrl(const String& urlIn, int vol);
 String commandPlayStation(const String& selIn, int vol);
@@ -2397,6 +2399,24 @@ int ttsCacheInfo(uint32_t& bytes, bool clear) {
     return count;
 }
 
+// Wartet bis zum gewuenschten Startzeitpunkt, damit mehrere Geraete gleichzeitig beginnen; ohne NTP-Zeit oder
+// bei mehr als AT_MAX_MS Abstand wird sofort gespielt.
+// Waits until the requested start time so that several devices begin together; without NTP time or if it is
+// more than AT_MAX_MS away the announcement plays right away.
+
+static void waitForStart(uint64_t atMs) {
+    const int64_t AT_MAX_MS = 8000;
+    if (atMs == 0 || !timeIsValid()) return;
+    for (;;) {
+        struct timeval tv;
+        gettimeofday(&tv, nullptr);
+        int64_t left = (int64_t)atMs - ((int64_t)tv.tv_sec * 1000 + tv.tv_usec / 1000);
+        if (left <= 0 || left > AT_MAX_MS) return;
+        esp_task_wdt_reset();
+        delay(left > 5 ? 5 : (uint32_t)left);
+    }
+}
+
 // Holt die Sprachdatei nach TTS_FILE: von lokal gespeicherten Texten oder dem Zwischenspeicher, sonst von VoiceRSS.
 // Mit p.save wird der Text danach dauerhaft gespeichert, sonst (Zwischenspeicher an) im Zwischenspeicher abgelegt.
 // Fetches the speech file into TTS_FILE: from locally saved texts or the cache, otherwise from VoiceRSS.
@@ -2444,6 +2464,7 @@ static bool fetchSpeech(const Pending& p, String& err) {
     speechSeq++;
     logLine("[VOICERSS] announcement effect: " + String(use.mode ? FX_NAMES[use.mode] : "off") + (use.mode ? " " + String(use.wet) + " %" : "") + (use.bass || use.treble ? ", bass " + String(use.bass) + ", treble " + String(use.treble) : "") + (use.pan ? ", sweep " + String(use.pan) + " " + String(use.panDs / 10.0, 1) + " s" : "") + (p.noFx ? " (fx=0)" : ""));
     annSetParams(use);
+    waitForStart(p.atMs);
     return true;
 }
 
@@ -4155,7 +4176,7 @@ void checkSerialWifi() {
 // Gemeinsame Befehle fuer REST-API und MQTT: pruefen, in die Warteschlange stellen; Rueckgabe leer = angenommen, sonst Fehlertext.
 // Shared commands for the REST API and MQTT: validate, queue; empty return = accepted, otherwise the error text.
 
-String commandSay(const String& textIn, const String& lang, const String& voice, int rate, int vol, bool save, bool useFx) {
+String commandSay(const String& textIn, const String& lang, const String& voice, int rate, int vol, bool save, bool useFx, uint64_t atMs) {
     String text = textIn;
     text.trim();
     if (text.isEmpty()) return "Kein Text angegeben";
@@ -4169,6 +4190,7 @@ String commandSay(const String& textIn, const String& lang, const String& voice,
     q.vol = vol;
     q.save = save;
     q.noFx = !useFx;
+    q.atMs = atMs;
 
     // Ohne API-Schluessel nur, wenn der Text lokal gespeichert vorliegt.
     // Without an API key only if the text is stored locally.
@@ -4737,7 +4759,7 @@ void onMqttMessage(char* topic, uint8_t* payload, unsigned int length) {
         }
         err = commandSayTime(lg, vc, rt, v, fxOn);
     } else if (t == base + "/say") {
-        if (isJson) err = commandSay(jsonGet(body, "text"), jsonGet(body, "lang"), jsonGet(body, "voice"), numberOr(jsonGet(body, "rate"), 99), numberOr(jsonGet(body, "vol"), -1), flagOn(jsonGet(body, "save")), jsonGet(body, "fx").isEmpty() || flagOn(jsonGet(body, "fx")));
+        if (isJson) err = commandSay(jsonGet(body, "text"), jsonGet(body, "lang"), jsonGet(body, "voice"), numberOr(jsonGet(body, "rate"), 99), numberOr(jsonGet(body, "vol"), -1), flagOn(jsonGet(body, "save")), jsonGet(body, "fx").isEmpty() || flagOn(jsonGet(body, "fx")), strtoull(jsonGet(body, "at").c_str(), nullptr, 10));
         else err = commandSay(body, "", "", 99, -1);
     } else if (t == base + "/play" || t == base + "/url" || t == base + "/file") {
         String url = body, file = body;
